@@ -54,6 +54,13 @@ type ArgoCDSpec struct {
 	// operator values.
 	// +optional
 	ValuesFrom []ValuesReference `json:"valuesFrom,omitempty"`
+
+	// VaultPlugin optionally enables the ArgoCD Vault Plugin (AVP) for this
+	// ArgoCD instance. It takes effect only when the platform also enables it
+	// in the ProviderConfig (the platform setting gates this one). When nil,
+	// AVP is not enabled for this instance.
+	// +optional
+	VaultPlugin *VaultPluginConfig `json:"vaultPlugin,omitempty"`
 }
 
 // ServerExposure configures external, TLS-terminated access to the ArgoCD
@@ -114,6 +121,19 @@ type ValuesReference struct {
 	// or Secret is silently ignored; other errors are still propagated.
 	// +optional
 	Optional bool `json:"optional,omitempty"`
+}
+
+// VaultPluginConfig opts an individual ArgoCD instance into the ArgoCD Vault
+// Plugin (AVP) addon. It only takes effect when the platform also enables AVP
+// in the ProviderConfig, which gates this setting; the image coordinates are
+// always taken from the ProviderConfig.
+type VaultPluginConfig struct {
+	// Enabled requests that AVP sidecars be injected into the ArgoCD
+	// repo-server for this instance. It is honoured only when the platform
+	// enables AVP in the ProviderConfig; setting it to false (or omitting the
+	// VaultPlugin field entirely) leaves ArgoCD untouched.
+	// +required
+	Enabled bool `json:"enabled"`
 }
 
 // ArgoCDStatus defines the observed state of ArgoCD.
