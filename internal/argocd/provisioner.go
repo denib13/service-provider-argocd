@@ -49,6 +49,9 @@ type Provisioner struct {
 	pollInterval time.Duration
 	// exposure holds the resolved external-access intent for the ArgoCD server.
 	exposure ExposureValues
+	// clientValues holds the pre-resolved Helm values from the ArgoCD CR's
+	// spec.values and spec.valuesFrom fields.
+	clientValues map[string]any
 	// reloader, when non-nil, installs the Stakater Reloader addon alongside
 	// ArgoCD. Reloader is best-effort: its failures are logged but never
 	// returned as Install errors.
@@ -87,6 +90,7 @@ type ProvisionerConfig struct {
 	PodNamespace            string
 	PollInterval            time.Duration
 	Exposure                ExposureValues
+	ClientValues            map[string]any
 	Reloader                *apiv1alpha1.ReloaderConfig
 	CABundleSecret          string
 	CABundleSourceNamespace string
@@ -111,6 +115,7 @@ func NewProvisioner(cfg ProvisionerConfig) *Provisioner {
 		podNamespace:            cfg.PodNamespace,
 		pollInterval:            cfg.PollInterval,
 		exposure:                cfg.Exposure,
+		clientValues:            cfg.ClientValues,
 		reloader:                cfg.Reloader,
 		caBundleSecret:          cfg.CABundleSecret,
 		caBundleSourceNamespace: cfg.CABundleSourceNamespace,
@@ -384,7 +389,7 @@ func (p *Provisioner) applyHelmRelease(ctx context.Context, version apiv1alpha1.
 	hr := &helmv2.HelmRelease{
 		ObjectMeta: metav1.ObjectMeta{Name: helmReleaseName, Namespace: p.tenantNamespace},
 	}
-	values, err := buildValues(version.Values, p.exposure, p.caCert, vaultPluginValues{
+	values, err := buildValues(version.Values, p.clientValues, p.exposure, p.caCert, vaultPluginValues{
 		enabled:    p.vaultPluginEnabled,
 		registry:   p.vaultPluginRegistry,
 		tag:        p.vaultPluginTag,
